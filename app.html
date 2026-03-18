@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self' https://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;">
+  <title>Scorecard — My Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Syne:wght@400;500;700&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --ink: #0E0E0C;
+      --paper: #F5F2EB;
+      --surface: #161614;
+      --surface2: #1E1E1B;
+      --border: rgba(255, 255, 255, .08);
+      --border2: rgba(255, 255, 255, .14);
+      --muted: #8A8678;
+      --faint: #5A5850;
+      --accent: #C8A96E;
+      --accent-dim: rgba(200, 169, 110, .15);
+      --green: #1D9E75;
+      --green-dim: rgba(29, 158, 117, .15);
+      --amber: #C27B00;
+      --amber-dim: rgba(194, 123, 0, .15);
+      --red: #C03030;
+      --red-dim: rgba(192, 48, 48, .15);
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--ink);
+      color: var(--paper);
+      min-height: 100vh;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: .4;
+    }
+
+    /* ── LOADING ── */
+    #loading {
+      position: fixed;
+      inset: 0;
+      background: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      transition: opacity .4s;
+    }
+
+    #loading.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loading-logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 28px;
+      font-weight: 300;
+      color: var(--paper);
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    .loading-logo em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: .4
+      }
+
+      50% {
+        opacity: 1
+      }
+    }
+
+    /* ── TRIAL BANNER ── */
+    #trial-banner {
+      background: var(--accent-dim);
+      border-bottom: 1px solid rgba(200, 169, 110, .2);
+      padding: 10px 24px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    #trial-banner.show {
+      display: flex;
+    }
+
+    .trial-text {
+      font-size: 13px;
+      color: var(--accent);
+    }
+
+    .trial-cta {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--ink);
+      background: var(--accent);
+      padding: 7px 16px;
+      border-radius: 6px;
+      text-decoration: none;
+      transition: background .15s;
+    }
+
+    .trial-cta:hover {
+      background: #b8954f;
+    }
+
+    /* ── PAYWALL ── */
+    #paywall {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(14, 14, 12, .95);
+      z-index: 500;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    #paywall.show {
+      display: flex;
+    }
+
+    .paywall-card {
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: 20px;
+      padding: 48px 40px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .paywall-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 36px;
+      font-weight: 300;
+      margin-bottom: 12px;
+    }
+
+    .paywall-title em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .paywall-sub {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 32px;
+      line-height: 1.6;
+    }
+
+    .paywall-prices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .price-opt {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 16px;
+      text-decoration: none;
+      color: var(--paper);
+      transition: border-color .2s, background .2s;
+      display: block;
+    }
+
+    .price-opt:hover {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    .price-opt.featured {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    .price-badge {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .price-amount {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 36px;
+      font-weight: 300;
+      line-height: 1;
+    }
+
+    .price-amount sup {
+      font-size: 16px;
+      vertical-align: super;
+    }
+
+    .price-period {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .paywall-note {
+      font-size: 12px;
+      color: var(--faint);
+    }
+
+    /* ── APP LAYOUT ── */
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 0 20px 80px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ── NAV ── */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 24px 0 32px;
+    }
+
+    .nav-logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 20px;
+      font-weight: 300;
+      color: var(--paper);
+      text-decoration: none;
+    }
+
+    .nav-logo em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .nav-email {
+      font-size: 12px;
+      color: var(--faint);
+      max-width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sign-out-btn {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      cursor: pointer;
+      transition: border-color .15s, color .15s;
+      font-family: 'Syne', sans-serif;
+    }
+
+    .sign-out-btn:hover {
+      border-color: var(--border2);
+      color: var(--paper);
+    }
+
+    /* ── VIEWS ── */
+    .view {
+      display: none;
+      animation: fadeUp .4s ease forwards;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    /* ── SETUP ── */
+    .page-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 38px;
+      font-weight: 300;
+      line-height: 1.1;
+      letter-spacing: -.3px;
+      margin-bottom: 8px;
+    }
+
+    .page-title em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .page-sub {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 32px;
+      line-height: 1.6;
+    }
+
+    .metrics-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .metric-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 13px 14px;
+      transition: border-color .15s;
+    }
+
+    .metric-row:focus-within {
+      border-color: var(--border2);
+    }
+
+    .metric-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      color: var(--paper);
+    }
+
+    .metric-input::placeholder {
+      color: var(--faint);
+    }
+
+    .freq-sel {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      background: rgba(255, 255, 255, .06);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      cursor: pointer;
+      outline: none;
+      font-family: 'Syne', sans-serif;
+      color: var(--paper);
+    }
+
+    .freq-sel option {
+      background: #1E1E1B;
+    }
+
+    .rm-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--faint);
+      cursor: pointer;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color .15s, background .15s;
+      flex-shrink: 0;
+    }
+
+    .rm-btn:hover {
+      color: #f09595;
+      background: rgba(192, 48, 48, .15);
+    }
+
+    .add-btn {
+      width: 100%;
+      padding: 13px;
+      background: transparent;
+      border: 1.5px dashed var(--border2);
+      border-radius: var(--radius-sm);
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: color .15s, border-color .15s;
+      margin-bottom: 24px;
+    }
+
+    .add-btn:hover {
+      color: var(--paper);
+      border-color: rgba(255, 255, 255, .25);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 16px;
+      background: var(--accent);
+      color: var(--ink);
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background .15s, transform .1s;
+    }
+
+    .btn-primary:hover {
+      background: #b8954f;
+    }
+
+    .btn-primary:active {
+      transform: scale(.99);
+    }
+
+    .btn-primary:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+
+    /* ── CHECK-IN ── */
+    .progress-bar {
+      height: 2px;
+      background: var(--border);
+      border-radius: 99px;
+      margin-bottom: 32px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 99px;
+      transition: width .3s ease;
+    }
+
+    .ci-list {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 28px;
+    }
+
+    .ci-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .ci-item:last-child {
+      border-bottom: none;
+    }
+
+    .ci-name {
+      font-size: 15px;
+      color: var(--paper);
+      margin-bottom: 2px;
+    }
+
+    .ci-target {
+      font-size: 12px;
+      color: var(--faint);
+    }
+
+    .counter {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .c-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border2);
+      background: transparent;
+      color: var(--paper);
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .12s, border-color .12s;
+      font-family: 'Syne', sans-serif;
+    }
+
+    .c-btn:hover {
+      background: var(--surface2);
+      border-color: rgba(255, 255, 255, .25);
+    }
+
+    .c-val {
+      font-size: 18px;
+      font-weight: 500;
+      min-width: 22px;
+      text-align: center;
+    }
+
+    .c-val.hit {
+      color: var(--green);
+    }
+
+    /* ── SCORE ── */
+    .score-hero {
+      text-align: center;
+      padding: 8px 0 36px;
+    }
+
+    .score-week-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--faint);
+      margin-bottom: 20px;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 170px;
+      height: 170px;
+      margin: 0 auto 20px;
+    }
+
+    .ring-wrap svg {
+      transform: rotate(-90deg);
+    }
+
+    .ring-track {
+      fill: none;
+      stroke: rgba(255, 255, 255, .07);
+      stroke-width: 7;
+    }
+
+    .ring-fill {
+      fill: none;
+      stroke-width: 7;
+      stroke-linecap: round;
+      stroke-dasharray: 440;
+      stroke-dashoffset: 440;
+      transition: stroke-dashoffset 1.4s cubic-bezier(.4, 0, .2, 1), stroke .3s;
+    }
+
+    .ring-inner {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+    }
+
+    .ring-number {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 52px;
+      font-weight: 300;
+      line-height: 1;
+      letter-spacing: -1px;
+    }
+
+    .ring-sub {
+      font-size: 12px;
+      color: var(--faint);
+      margin-top: 2px;
+    }
+
+    .grade-pill {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 5px 18px;
+      border-radius: 99px;
+      margin-bottom: 10px;
+    }
+
+    .grade-s,
+    .grade-a {
+      background: var(--green-dim);
+      color: #5DCAA5;
+    }
+
+    .grade-b {
+      background: rgba(59, 138, 221, .15);
+      color: #85B7EB;
+    }
+
+    .grade-c {
+      background: var(--amber-dim);
+      color: #EF9F27;
+    }
+
+    .grade-d {
+      background: var(--red-dim);
+      color: #F09595;
+    }
+
+    .score-tagline {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 16px;
+      font-style: italic;
+      color: var(--muted);
+    }
+
+    /* cards */
+    .s-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 12px;
+    }
+
+    .s-card-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--faint);
+      margin-bottom: 16px;
+    }
+
+    .bd-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 11px;
+    }
+
+    .bd-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .bd-name {
+      font-size: 13px;
+      color: var(--muted);
+      width: 120px;
+      flex-shrink: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bd-track {
+      flex: 1;
+      height: 3px;
+      background: rgba(255, 255, 255, .07);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .bd-fill {
+      height: 100%;
+      border-radius: 99px;
+      width: var(--w, 0);
+      animation: grow .9s cubic-bezier(.4, 0, .2, 1) forwards;
+    }
+
+    @keyframes grow {
+      from {
+        width: 0;
+      }
+
+      to {
+        width: var(--w);
+      }
+    }
+
+    .bd-pct {
+      font-size: 12px;
+      font-weight: 500;
+      width: 32px;
+      text-align: right;
+    }
+
+    .trend-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 5px;
+      height: 56px;
+    }
+
+    .t-bar {
+      flex: 1;
+      border-radius: 3px 3px 0 0;
+      min-height: 3px;
+      transition: opacity .15s;
+      cursor: default;
+    }
+
+    .t-bar:hover {
+      opacity: .7;
+    }
+
+    .t-bar.now {
+      outline: 2px solid rgba(255, 255, 255, .3);
+      outline-offset: 2px;
+      border-radius: 3px;
+    }
+
+    .insight-card {
+      background: var(--accent-dim);
+      border: 1px solid rgba(200, 169, 110, .2);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .insight-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .insight-body {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 19px;
+      font-style: italic;
+      line-height: 1.5;
+      color: var(--paper);
+    }
+
+    .score-btns {
+      display: flex;
+      gap: 10px;
+    }
+
+    .score-btns .btn-primary {
+      flex: 2;
+    }
+
+    .btn-ghost {
+      flex: 1;
+      padding: 16px;
+      background: transparent;
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      transition: border-color .15s, color .15s;
+    }
+
+    .btn-ghost:hover {
+      border-color: rgba(255, 255, 255, .25);
+      color: var(--paper);
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="loading">
+    <div class="loading-logo">weekly<em>score</em></div>
+  </div>
+
+  <div id="trial-banner">
+    <span class="trial-text" id="trial-text">Trial ends in — days</span>
+    <a href="https://YOUR_LEMON_SQUEEZY_LINK" class="trial-cta" target="_blank">Upgrade now →</a>
+  </div>
+
+  <div id="paywall">
+    <div class="paywall-card">
+      <div class="paywall-title">Your <em>trial</em> has ended.</div>
+      <p class="paywall-sub">You've built something real over the past 14 days. Keep your history and keep improving.
+      </p>
+      <div class="paywall-prices">
+        <a href="https://YOUR_LEMON_SQUEEZY_MONTHLY" target="_blank" class="price-opt">
+          <div class="price-badge">Monthly</div>
+          <div class="price-amount"><sup>$</sup>6</div>
+          <div class="price-period">per month</div>
+        </a>
+        <a href="https://YOUR_LEMON_SQUEEZY_ANNUAL" target="_blank" class="price-opt featured">
+          <div class="price-badge">Best value</div>
+          <div class="price-amount"><sup>$</sup>49</div>
+          <div class="price-period">per year</div>
+        </a>
+      </div>
+      <p class="paywall-note">After payment, refresh this page to access your account.</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <div class="topbar">
+      <a href="index.html" class="nav-logo">weekly<em>score</em></a>
+      <div class="nav-right">
+        <span class="nav-email" id="user-email"></span>
+        <button class="sign-out-btn" onclick="signOut()">Sign out</button>
+      </div>
+    </div>
+
+    <!-- SETUP -->
+    <div class="view" id="view-setup">
+      <h1 class="page-title">Define your<br><em>perfect week.</em></h1>
+      <p class="page-sub">Add the habits that matter to you and set a weekly target for each. You can change these any
+        time.</p>
+      <div class="metrics-list" id="metrics-list"></div>
+      <button class="add-btn" onclick="addMetric()"><span style="font-size:20px">+</span> Add metric</button>
+      <button class="btn-primary" onclick="saveAndStart()">Save and start check-in →</button>
+    </div>
+
+    <!-- CHECK-IN -->
+    <div class="view" id="view-checkin">
+      <div class="progress-bar">
+        <div class="progress-fill" id="ci-progress" style="width:0%"></div>
+      </div>
+      <h1 class="page-title">How did your<br><em>week go?</em></h1>
+      <p class="page-sub" style="margin-bottom:8px">Be honest. This is only for you.</p>
+      <div class="ci-list" id="ci-list"></div>
+      <button class="btn-primary" onclick="submitCheckin()">See my score →</button>
+    </div>
+
+    <!-- SCORE -->
+    <div class="view" id="view-score">
+      <div class="score-hero">
+        <div class="score-week-label" id="score-week-lbl"></div>
+        <div class="ring-wrap">
+          <svg width="170" height="170" viewBox="0 0 170 170">
+            <circle class="ring-track" cx="85" cy="85" r="70" />
+            <circle class="ring-fill" id="ring" cx="85" cy="85" r="70" />
+          </svg>
+          <div class="ring-inner">
+            <div class="ring-number" id="ring-num">0</div>
+            <div class="ring-sub">out of 100</div>
+          </div>
+        </div>
+        <div class="grade-pill" id="grade-pill"></div><br>
+        <span class="score-tagline" id="score-tag"></span>
+      </div>
+
+      <div class="s-card">
+        <div class="s-card-title">Breakdown</div>
+        <div id="breakdown"></div>
+      </div>
+
+      <div class="s-card">
+        <div class="s-card-title">12-week trend</div>
+        <div class="trend-bars" id="trend"></div>
+      </div>
+
+      <div class="insight-card">
+        <div class="insight-label">Weekly insight</div>
+        <div class="insight-body" id="insight"></div>
+      </div>
+
+      <div class="score-btns">
+        <button class="btn-primary" onclick="newWeek()">Start next week →</button>
+        <button class="btn-ghost" onclick="goSetup()">Edit metrics</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script>
+    const SUPABASE_URL = 'https://lbnhbciuqfogultfrnea.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxibmhiY2l1cWZvZ3VsdGZybmVhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM3NjIwOTIsImV4cCI6MjA4OTMzODA5Mn0.NiG2QRE9NzdHN3TFGVI-fyAwWGCulAvttm134iS4X2Y';
+    const TRIAL_DAYS = 14;
+    const LEMON_LINK = 'https://YOUR_LEMON_SQUEEZY_LINK';
+
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true }
+    });
+
+    let user = null;
+    let metrics = [];
+    let history = [];
+    let currentVals = [];
+
+    // ── Auth guard ──
+    async function init() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) { window.location.href = 'auth.html'; return; }
+      user = session.user;
+      document.getElementById('user-email').textContent = user.email;
+      await loadData();
+      checkTrial();
+      hideLoading();
+    }
+
+    function hideLoading() {
+      const l = document.getElementById('loading');
+      l.classList.add('hide');
+      setTimeout(() => l.style.display = 'none', 400);
+    }
+
+    async function signOut() {
+      await sb.auth.signOut();
+      window.location.href = 'auth.html';
+    }
+
+    // ── Trial logic ──
+    function checkTrial() {
+      const created = new Date(user.created_at);
+      const now = new Date();
+      const daysUsed = Math.floor((now - created) / 86400000);
+      const daysLeft = TRIAL_DAYS - daysUsed;
+
+      if (daysLeft <= 0) {
+        document.getElementById('paywall').classList.add('show');
+        return;
+      }
+      if (daysLeft <= 5) {
+        const banner = document.getElementById('trial-banner');
+        banner.classList.add('show');
+        document.getElementById('trial-text').textContent =
+          daysLeft === 1 ? 'Last day of your free trial' : `${daysLeft} days left in your free trial`;
+      }
+    }
+
+    // ── Data: load from Supabase ──
+    async function loadData() {
+      const [mRes, hRes] = await Promise.all([
+        sb.from('metrics').select('*').eq('user_id', user.id).order('position'),
+        sb.from('weeks').select('*').eq('user_id', user.id).order('created_at').limit(12)
+      ]);
+
+      metrics = (mRes.data || []).map(r => ({ id: r.id, name: r.name, target: r.target }));
+      history = (hRes.data || []).map(r => ({
+        week: r.week_label,
+        score: r.score,
+        breakdown: r.breakdown
+      }));
+
+      if (metrics.length === 0) {
+        metrics = [
+          { name: 'Training', target: 5 },
+          { name: 'Sleep 7h+', target: 7 },
+          { name: 'Deep work', target: 4 },
+          { name: 'No junk food', target: 7 },
+          { name: 'Reading', target: 3 },
+        ];
+        renderSetup();
+        showView('view-setup');
+      } else if (alreadyCheckedInThisWeek()) {
+        renderScore(history[history.length - 1]);
+        showView('view-score');
+      } else {
+        currentVals = metrics.map(() => 0);
+        renderCheckin();
+        showView('view-checkin');
+      }
+    }
+
+    function alreadyCheckedInThisWeek() {
+      if (!history.length) return false;
+      const last = history[history.length - 1];
+      return last.week === getWeekLabel();
+    }
+
+    // ── Metrics CRUD ──
+    async function saveMetrics() {
+      await sb.from('metrics').delete().eq('user_id', user.id);
+      const rows = metrics.filter(m => m.name.trim()).map((m, i) => ({
+        user_id: user.id, name: m.name.trim(), target: m.target, position: i
+      }));
+      if (rows.length) await sb.from('metrics').insert(rows);
+      const res = await sb.from('metrics').select('*').eq('user_id', user.id).order('position');
+      metrics = (res.data || []).map(r => ({ id: r.id, name: r.name, target: r.target }));
+    }
+
+    // ── Setup view ──
+    function renderSetup() {
+      const list = document.getElementById('metrics-list');
+      list.innerHTML = '';
+      metrics.forEach((m, i) => {
+        const row = document.createElement('div');
+        row.className = 'metric-row';
+        row.innerHTML = `
+      <input class="metric-input" type="text" placeholder="e.g. Meditate" value="${sanitize(m.name)}"
+        oninput="metrics[${i}].name=this.value" maxlength="40">
+      <select class="freq-sel" onchange="metrics[${i}].target=+this.value">
+        ${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}"${m.target === n ? ' selected' : ''}>${n}×/wk</option>`).join('')}
+      </select>
+      <button class="rm-btn" onclick="removeMetric(${i})" aria-label="Remove">×</button>`;
+        list.appendChild(row);
+      });
+    }
+
+    function addMetric() {
+      if (metrics.length >= 10) return;
+      metrics.push({ name: '', target: 5 });
+      renderSetup();
+      document.querySelectorAll('.metric-input')[metrics.length - 1].focus();
+    }
+
+    function removeMetric(i) {
+      if (metrics.length <= 1) return;
+      metrics.splice(i, 1);
+      renderSetup();
+    }
+
+    async function saveAndStart() {
+      const btn = document.querySelector('#view-setup .btn-primary');
+      btn.disabled = true; btn.textContent = 'Saving...';
+      metrics = metrics.filter(m => m.name.trim());
+      if (!metrics.length) { renderSetup(); btn.disabled = false; btn.textContent = 'Save and start check-in →'; return; }
+      await saveMetrics();
+      currentVals = metrics.map(() => 0);
+      renderCheckin();
+      showView('view-checkin');
+      btn.disabled = false; btn.textContent = 'Save and start check-in →';
+    }
+
+    function goSetup() { renderSetup(); showView('view-setup'); }
+
+    // ── Check-in view ──
+    function renderCheckin() {
+      const list = document.getElementById('ci-list');
+      list.innerHTML = '';
+      metrics.forEach((m, i) => {
+        const item = document.createElement('div');
+        item.className = 'ci-item';
+        item.innerHTML = `
+      <div>
+        <div class="ci-name">${sanitize(m.name)}</div>
+        <div class="ci-target">Goal: ${m.target}× this week</div>
+      </div>
+      <div class="counter">
+        <button class="c-btn" onclick="adjust(${i},-1)">−</button>
+        <span class="c-val" id="cv-${i}">0</span>
+        <button class="c-btn" onclick="adjust(${i},1)">+</button>
+      </div>`;
+        list.appendChild(item);
+      });
+      updateProgress();
+    }
+
+    function adjust(i, d) {
+      currentVals[i] = Math.max(0, Math.min(metrics[i].target * 2, currentVals[i] + d));
+      const el = document.getElementById('cv-' + i);
+      el.textContent = currentVals[i];
+      el.className = 'c-val' + (currentVals[i] >= metrics[i].target ? ' hit' : '');
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const pct = Math.round(currentVals.filter(v => v > 0).length / metrics.length * 100);
+      document.getElementById('ci-progress').style.width = pct + '%';
+    }
+
+    async function submitCheckin() {
+      const btn = document.querySelector('#view-checkin .btn-primary');
+      btn.disabled = true; btn.textContent = 'Saving...';
+
+      const scores = metrics.map((m, i) => Math.min(1, currentVals[i] / m.target));
+      const total = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length * 100);
+      const breakdown = metrics.map((m, i) => ({ name: m.name, pct: Math.round(scores[i] * 100) }));
+      const weekLabel = getWeekLabel();
+
+      const { error } = await sb.from('weeks').upsert({
+        user_id: user.id,
+        week_label: weekLabel,
+        score: total,
+        breakdown: breakdown,
+        created_at: new Date().toISOString()
+      }, { onConflict: 'user_id,week_label' });
+
+      if (!error) {
+        history.push({ week: weekLabel, score: total, breakdown });
+        if (history.length > 12) history = history.slice(-12);
+      }
+
+      renderScore({ week: weekLabel, score: total, breakdown });
+      showView('view-score');
+      btn.disabled = false; btn.textContent = 'See my score →';
+    }
+
+    // ── Score view ──
+    function renderScore(entry) {
+      const { score, breakdown, week } = entry;
+      document.getElementById('score-week-lbl').textContent = week;
+
+      // ring
+      const ring = document.getElementById('ring');
+      const circ = 440;
+      let color = score >= 80 ? '#1D9E75' : score >= 60 ? '#C27B00' : '#C03030';
+      ring.style.stroke = color;
+      setTimeout(() => { ring.style.strokeDashoffset = circ - (circ * score / 100); }, 200);
+
+      // number animate
+      let n = 0;
+      const el = document.getElementById('ring-num');
+      const step = Math.max(1, Math.ceil(score / 40));
+      const t = setInterval(() => { n = Math.min(n + step, score); el.textContent = n; if (n >= score) clearInterval(t); }, 22);
+
+      // grade
+      const gEl = document.getElementById('grade-pill');
+      let grade, cls, tag;
+      if (score >= 93) { grade = 'S'; cls = 'grade-s'; tag = 'Exceptional week.'; }
+      else if (score >= 80) { grade = 'A'; cls = 'grade-a'; tag = 'Strong week.'; }
+      else if (score >= 70) { grade = 'B+'; cls = 'grade-b'; tag = 'Solid week.'; }
+      else if (score >= 60) { grade = 'B'; cls = 'grade-b'; tag = 'Decent week.'; }
+      else if (score >= 50) { grade = 'C'; cls = 'grade-c'; tag = 'Room to grow.'; }
+      else { grade = 'D'; cls = 'grade-d'; tag = 'Rough week. That\'s data.'; }
+      gEl.textContent = grade; gEl.className = 'grade-pill ' + cls;
+      document.getElementById('score-tag').textContent = tag;
+
+      // breakdown
+      const bdEl = document.getElementById('breakdown');
+      bdEl.innerHTML = '';
+      [...breakdown].sort((a, b) => b.pct - a.pct).forEach(item => {
+        const c = item.pct >= 80 ? '#1D9E75' : item.pct >= 50 ? '#C27B00' : '#C03030';
+        bdEl.innerHTML += `
+      <div class="bd-row">
+        <span class="bd-name">${sanitize(item.name)}</span>
+        <div class="bd-track"><div class="bd-fill" style="--w:${item.pct}%;background:${c}"></div></div>
+        <span class="bd-pct" style="color:${c}">${item.pct}%</span>
+      </div>`;
+      });
+
+      // trend
+      const tEl = document.getElementById('trend');
+      tEl.innerHTML = '';
+      const padded = history.length < 12 ? [...Array(12 - history.length).fill(null), ...history] : history.slice(-12);
+      padded.forEach((e, i) => {
+        const bar = document.createElement('div');
+        bar.className = 't-bar' + (i === padded.length - 1 ? ' now' : '');
+        if (e) {
+          bar.style.height = Math.max(Math.round(e.score * 56 / 100), 3) + 'px';
+          bar.style.background = e.score >= 80 ? '#1D9E75' : e.score >= 60 ? '#C27B00' : '#C03030';
+          bar.title = `${e.week}: ${e.score}/100`;
+        } else {
+          bar.style.height = '3px'; bar.style.background = 'rgba(255,255,255,.07)';
+        }
+        tEl.appendChild(bar);
+      });
+
+      // insight
+      const best = [...breakdown].sort((a, b) => b.pct - a.pct)[0];
+      const worst = [...breakdown].sort((a, b) => a.pct - b.pct)[0];
+      const prev = history.length >= 2 ? history[history.length - 2].score : null;
+      const trend = prev !== null ? (score > prev ? ` Up ${score - prev} pts from last week.` : score < prev ? ` Down ${prev - score} pts from last week.` : ' Same as last week.') : '';
+      let ins;
+      if (score >= 85) ins = `${sanitize(best.name)} is your anchor right now. Build around it.${trend}`;
+      else if (worst.pct === 0) ins = `${sanitize(worst.name)} got zero this week — that's the one thing to fix.${trend}`;
+      else if (best.pct === 100 && worst.pct < 50) ins = `${sanitize(best.name)} is locked in. ${sanitize(worst.name)} is dragging the score. One focus.${trend}`;
+      else ins = `${sanitize(best.name)} was your best. ${sanitize(worst.name)} has the most room to grow.${trend}`;
+      document.getElementById('insight').textContent = ins;
+    }
+
+    function newWeek() { currentVals = metrics.map(() => 0); renderCheckin(); showView('view-checkin'); }
+
+    // ── Helpers ──
+    function showView(id) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      window.scrollTo(0, 0);
+    }
+
+    function getWeekLabel() {
+      const now = new Date();
+      const start = new Date(now.getFullYear(), 0, 1);
+      const week = Math.ceil(((now - start) / 86400000 + start.getDay() + 1) / 7);
+      return `Week ${week} · ${now.getFullYear()}`;
+    }
+
+    function sanitize(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    init();
+  </script>
+</body>
+
+</html>
